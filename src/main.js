@@ -113,13 +113,10 @@ let temperature=20, voltage=0, electricity=false;
 const tempInput=document.querySelector('#temperature');
 const voltageInput=document.querySelector('#voltage');
 const tempValue=document.querySelector('#tempValue');
-const tempState=document.querySelector('#tempState');
 const voltageValue=document.querySelector('#voltageValue');
-const sceneState=document.querySelector('#sceneState');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function temperatureName(t){if(t<0)return 'ЗАМОРОЗКА';if(t<80)return 'КОМНАТНАЯ';if(t<100)return 'НАГРЕВ';if(t<350)return 'КИПЕНИЕ';if(t<700)return 'СИЛЬНЫЙ НАГРЕВ';return 'ЭКСТРЕМАЛЬНЫЙ НАГРЕВ';}
-function updateTemperature(){
-  temperature=Number(tempInput.value); tempValue.textContent=Math.round(temperature).toLocaleString('ru-RU'); tempState.textContent=temperatureName(temperature);
+functionfunction updateTemperature(){
+  temperature=Number(tempInput.value); tempValue.textContent=Math.round(temperature).toLocaleString('ru-RU');
   const heat=clamp((temperature+100)/1300,0,1);
   flame.scale.setScalar(.45+heat*1.35); flame.material.opacity=.18+heat*.78; flameCore.material.opacity=.12+heat*.82;
   warmLight.intensity=2+heat*55;
@@ -127,14 +124,12 @@ function updateTemperature(){
   liquidMat.color.setHSL(clamp(hue,.02,.56),.55,.42+heat*.12);
   liquidMat.emissive=new THREE.Color().setHSL(clamp(hue,.02,.56),.5,.02+heat*.13);
   liquidMat.emissiveIntensity=.3+heat*1.2;
-  sceneState.textContent=temperature>100?'ТЕРМИЧЕСКОЕ ВОЗДЕЙСТВИЕ':temperature<0?'ОХЛАЖДЕНИЕ':'ОЖИДАНИЕ';
 }
 function updateVoltage(){
   voltage=Number(voltageInput.value); voltageValue.textContent=voltage;
   arc.material.opacity=electricity?clamp(voltage/240,0,1)*.92:0;
   arc.scale.setScalar(.5+voltage/240*1.8);
   rimLight.intensity= voltage>0? 26+voltage*.12:26;
-  if(electricity && voltage>0) sceneState.textContent='ЭЛЕКТРИЧЕСКОЕ ВОЗДЕЙСТВИЕ';
 }
 tempInput.addEventListener('input',updateTemperature);
 voltageInput.addEventListener('input',updateVoltage);
@@ -142,17 +137,11 @@ const toggle=document.querySelector('#toggleElectricity');
 toggle.addEventListener('click',()=>{
   electricity=!electricity;
   electricGroup.visible=electricity;
-  document.querySelector('#electricityOff').classList.toggle('hidden',electricity);
-  document.querySelector('#voltageControl').classList.toggle('hidden',!electricity);
-  document.querySelector('#electricityCard').classList.toggle('active',electricity);
   toggle.classList.toggle('enabled',electricity);
-  document.querySelector('#electricityButtonText').textContent=electricity?'Отключить электричество':'Добавить электричество';
+  toggle.title=electricity?'Отключить электричество':'Добавить электричество';
+  toggle.setAttribute('aria-label',toggle.title);
   voltageInput.value=electricity?0:voltageInput.value;
   updateVoltage();
-  if(!electricity)sceneState.textContent='ОЖИДАНИЕ';
-});
-document.querySelector('#resetView').addEventListener('click',()=>{
-  camera.position.set(5.2,4,7.6);controls.target.set(0,1.55,0);controls.update();
 });
 
 function resize(){
