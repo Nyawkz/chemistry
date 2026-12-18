@@ -161,23 +161,20 @@ function animate(){
 }
 animate();
 
-// PWA service worker and app version check
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));}
-let waitingWorker=null;
-navigator.serviceWorker?.addEventListener('controllerchange',()=>window.location.reload());
-async function checkVersion(){
-  try{
-    const response=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
-    if(!response.ok)return;
-    const remote=await response.json();const local=Number(localStorage.getItem('chemistry-version')||'1');
-    if(remote.version>local){
-      document.querySelector('#updateToast').classList.remove('hidden');
-      document.querySelector('#updateButton').onclick=async()=>{
-        const reg=await navigator.serviceWorker?.getRegistration('./');
-        if(reg?.waiting){reg.waiting.postMessage({type:'SKIP_WAITING'});}
-        else{localStorage.setItem('chemistry-version',String(remote.version));location.reload();}
-      };
-    }else localStorage.setItem('chemistry-version',String(remote.version));
-  }catch{}
+// PWA: activate updated worker immediately and reload once it takes control.
+if ('serviceWorker' in navigator) {
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
+  window.addEventListener('load', async () => {
+    try {
+      const registration = await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' });
+      await registration.update();
+    } catch (error) {
+      console.error('Service worker registration failed:', error);
+    }
+  });
 }
-checkVersion();
