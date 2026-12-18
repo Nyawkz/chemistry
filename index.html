@@ -11,28 +11,12 @@
 </head>
 <body>
   <main id="app">
-    <section class="scene-wrap" aria-label="3D лаборатория">
-      <div id="scene"></div>
-    </section>
-    <aside class="controls" aria-label="Управление экспериментом">
-      <section class="control-card temperature-card">
-        <div class="card-title"><span class="control-icon heat-icon">♨</span><h2>Температура</h2></div>
-        <div class="temperature-readout"><strong id="tempValue">20</strong><span>°C</span></div>
-        <div class="slider-layout">
-          <div class="temp-scale"><span>1200°</span><span>600°</span><span>20°</span><span>−100°</span></div>
-          <input id="temperature" class="vertical-slider temp-slider" type="range" min="-100" max="1200" value="20" step="1" aria-label="Температура в градусах Цельсия" />
-        </div>
-      </section>
-      <section class="control-card electricity-card" id="electricityCard">
-        <div class="card-title"><span class="control-icon electric-icon">ϟ</span><h2>Электричество</h2></div>
-        <div id="electricityOff" class="electricity-off">Провод отключён</div>
-        <div id="voltageControl" class="voltage-control hidden">
-          <div class="voltage-readout"><strong id="voltageValue">0</strong><span>V</span></div>
-          <div class="slider-layout voltage-layout"><div class="temp-scale"><span>240</span><span>180</span><span>120</span><span>0</span></div><input id="voltage" class="vertical-slider voltage-slider" type="range" min="0" max="240" value="0" step="1" aria-label="Напряжение в вольтах" /></div>
-        </div>
-        <button class="electricity-button" id="toggleElectricity"><span class="button-symbol">ϟ</span><span id="electricityButtonText">Добавить провод</span></button>
-      </section>
-    </aside>
+    <div id="scene" aria-label="3D лабораторный сосуд"></div>
+    <div class="controls" aria-label="Управление">
+      <input id="temperature" class="vertical-slider temp-slider" type="range" min="-100" max="1200" value="20" step="1" aria-label="Температура" />
+      <input id="voltage" class="vertical-slider voltage-slider" type="range" min="0" max="240" value="0" step="1" aria-label="Напряжение" />
+      <button id="toggleElectricity" class="electricity-button" type="button" aria-label="Добавить электричество" title="Добавить электричество"><span aria-hidden="true">ϟ</span></button>
+    </div>
     <div class="update-toast hidden" id="updateToast"><span>Доступно обновление</span><button id="updateButton">Обновить</button></div>
   </main>
   <script type="module" src="./src/main.js"></script>
