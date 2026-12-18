@@ -3,51 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
-  <meta name="theme-color" content="#090d13" />
-  <meta name="description" content="Chemistry — интерактивная 3D-химическая песочница." />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="Интерактивная 3D-химическая лаборатория." />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <title>Chemistry — лаборатория</title>
+  <title>Chemistry Lab</title>
 </head>
 <body>
-  <div id="app">
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="Chemistry — главная"><span class="brand-mark">C</span><span>CHEMISTRY</span><span class="build-tag">SANDBOX</span></a>
-      <div class="top-actions"><span class="live-dot"></span><span class="status-text">ЛАБОРАТОРИЯ ГОТОВА</span><button class="icon-btn" id="resetView" aria-label="Сбросить вид" title="Сбросить вид">⤾</button></div>
-    </header>
-    <main class="workspace">
-      <section class="scene-wrap" aria-label="3D лаборатория">
-        <div id="scene"></div>
-        <div class="scene-caption"><span class="caption-dot"></span><span>ЭКСПЕРИМЕНТ №001</span><span class="caption-divider"></span><span id="sceneState">ОЖИДАНИЕ</span></div>
-        <div class="hint">ПЕРЕТАСКИВАЙТЕ, ЧТОБЫ ВРАЩАТЬ СЦЕНУ</div>
-        <div class="vessel-label"><span class="label-line"></span><span>БОРOСИЛИКАТНОЕ СТЕКЛО</span></div>
+  <main id="app">
+    <section class="scene-wrap" aria-label="3D лаборатория">
+      <div id="scene"></div>
+    </section>
+    <aside class="controls" aria-label="Управление экспериментом">
+      <section class="control-card temperature-card">
+        <div class="card-title"><span class="control-icon heat-icon">♨</span><h2>Температура</h2></div>
+        <div class="temperature-readout"><strong id="tempValue">20</strong><span>°C</span></div>
+        <div class="slider-layout">
+          <div class="temp-scale"><span>1200°</span><span>600°</span><span>20°</span><span>−100°</span></div>
+          <input id="temperature" class="vertical-slider temp-slider" type="range" min="-100" max="1200" value="20" step="1" aria-label="Температура в градусах Цельсия" />
+        </div>
       </section>
-      <aside class="controls">
-        <div class="control-head"><div><div class="eyebrow">СРЕДА ЭКСПЕРИМЕНТА</div><h1>Параметры</h1></div><span class="control-index">01 / 02</span></div>
-        <section class="control-card temperature-card">
-          <div class="card-title"><span class="control-icon heat-icon">⌁</span><div><h2>Температура</h2><p>ТЕРМИЧЕСКОЕ ВОЗДЕЙСТВИЕ</p></div></div>
-          <div class="temperature-readout"><strong id="tempValue">20</strong><span>°C</span><span class="temp-state" id="tempState">КОМНАТНАЯ</span></div>
-          <div class="slider-layout">
-            <div class="temp-scale"><span>1200°</span><span>600°</span><span>20°</span><span>−100°</span></div>
-            <input id="temperature" class="vertical-slider temp-slider" type="range" min="-100" max="1200" value="20" step="1" aria-label="Температура в градусах Цельсия" />
-          </div>
-          <div class="range-ends"><span>ХОЛОД</span><span>НАГРЕВ</span></div>
-        </section>
-        <section class="control-card electricity-card" id="electricityCard">
-          <div class="card-title"><span class="control-icon electric-icon">ϟ</span><div><h2>Электричество</h2><p>ЭЛЕКТРИЧЕСКОЕ ВОЗДЕЙСТВИЕ</p></div></div>
-          <div id="electricityOff" class="electricity-off"><span class="wire-mini">⌁</span><span>Источник тока отключён</span></div>
-          <div id="voltageControl" class="voltage-control hidden">
-            <div class="voltage-readout"><strong id="voltageValue">0</strong><span>V</span><span class="temp-state">НАПРЯЖЕНИЕ</span></div>
-            <div class="slider-layout voltage-layout"><div class="temp-scale"><span>240 V</span><span>180 V</span><span>120 V</span><span>0 V</span></div><input id="voltage" class="vertical-slider voltage-slider" type="range" min="0" max="240" value="0" step="1" aria-label="Напряжение в вольтах" /></div>
-          </div>
-          <button class="electricity-button" id="toggleElectricity"><span class="button-symbol">ϟ</span><span id="electricityButtonText">Добавить электричество</span><span class="button-arrow">↗</span></button>
-        </section>
-        <div class="bottom-note"><span class="note-icon">i</span><span>Симуляция физических эффектов. Химические реакции появятся в следующих версиях.</span></div>
-      </aside>
-    </main>
-    <div class="bottom-bar"><span>CHEMISTRY LAB <span class="muted">/</span> PROTOTYPE 0.1</span><span class="connection"><i></i> ЛОКАЛЬНАЯ СЕССИЯ</span></div>
-    <div class="update-toast hidden" id="updateToast"><span>Доступна новая версия лаборатории</span><button id="updateButton">Обновить</button></div>
-  </div>
-  <script type="module" src="/src/main.js"></script>
+      <section class="control-card electricity-card" id="electricityCard">
+        <div class="card-title"><span class="control-icon electric-icon">ϟ</span><h2>Электричество</h2></div>
+        <div id="electricityOff" class="electricity-off">Провод отключён</div>
+        <div id="voltageControl" class="voltage-control hidden">
+          <div class="voltage-readout"><strong id="voltageValue">0</strong><span>V</span></div>
+          <div class="slider-layout voltage-layout"><div class="temp-scale"><span>240</span><span>180</span><span>120</span><span>0</span></div><input id="voltage" class="vertical-slider voltage-slider" type="range" min="0" max="240" value="0" step="1" aria-label="Напряжение в вольтах" /></div>
+        </div>
+        <button class="electricity-button" id="toggleElectricity"><span class="button-symbol">ϟ</span><span id="electricityButtonText">Добавить провод</span></button>
+      </section>
+    </aside>
+    <div class="update-toast hidden" id="updateToast"><span>Доступно обновление</span><button id="updateButton">Обновить</button></div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
