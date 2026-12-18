@@ -50,16 +50,19 @@ const tableEdge = new THREE.Mesh(new THREE.TorusGeometry(3.31,.035,10,96), mat('
 tableEdge.rotation.x=Math.PI/2; tableEdge.position.y=.22; lab.add(tableEdge);
 
 // Burner foot and stem
-const foot = new THREE.Mesh(new THREE.CylinderGeometry(.72,.82,.22,48), darkMetal); foot.position.y=.34; lab.add(foot);
-const footRing = new THREE.Mesh(new THREE.TorusGeometry(.68,.025,10,48), mat('#718392',.8,.22)); footRing.rotation.x=Math.PI/2; footRing.position.y=.46; lab.add(footRing);
-const stem = new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,.72,32), metal); stem.position.y=.82; lab.add(stem);
-const collar = new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.12,32), darkMetal); collar.position.y=1.16; lab.add(collar);
-const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,.12,32), metal); nozzle.position.y=1.26; lab.add(nozzle);
-const burnerTop = new THREE.Mesh(new THREE.TorusGeometry(.13,.025,10,32), mat('#a6b8c5',.8,.2)); burnerTop.rotation.x=Math.PI/2; burnerTop.position.y=1.32; lab.add(burnerTop);
+const burnerGroup = new THREE.Group();
+burnerGroup.add(burnerGroup);
+burnerGroup.scale.setScalar(.84);
+const foot = new THREE.Mesh(new THREE.CylinderGeometry(.72,.82,.22,48), darkMetal); foot.position.y=.34; burnerGroup.add(foot);
+const footRing = new THREE.Mesh(new THREE.TorusGeometry(.68,.025,10,48), mat('#718392',.8,.22)); footRing.rotation.x=Math.PI/2; footRing.position.y=.46; burnerGroup.add(footRing);
+const stem = new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,.72,32), metal); stem.position.y=.82; burnerGroup.add(stem);
+const collar = new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.12,32), darkMetal); collar.position.y=1.16; burnerGroup.add(collar);
+const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,.12,32), metal); nozzle.position.y=1.26; burnerGroup.add(nozzle);
+const burnerTop = new THREE.Mesh(new THREE.TorusGeometry(.13,.025,10,32), mat('#a6b8c5',.8,.2)); burnerTop.rotation.x=Math.PI/2; burnerTop.position.y=1.32; burnerGroup.add(burnerTop);
 
 // Burner gas hose
 const hoseCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(.13,.43,.12),new THREE.Vector3(.85,.42,.3),new THREE.Vector3(1.05,.25,.8),new THREE.Vector3(.8,.19,1.05)]);
-const hose = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve,40,.045,10,false), mat('#263b4b',.25,.42)); lab.add(hose);
+const hose = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve,40,.045,10,false), mat('#263b4b',.25,.42)); burnerGroup.add(hose);
 
 // Glass beaker: lathed wall profile
 const profile = [new THREE.Vector2(.03,0),new THREE.Vector2(.72,0),new THREE.Vector2(.76,.08),new THREE.Vector2(.76,1.55),new THREE.Vector2(.73,1.62),new THREE.Vector2(.72,1.68),new THREE.Vector2(.69,1.68),new THREE.Vector2(.68,1.58),new THREE.Vector2(.68,.13),new THREE.Vector2(.04,.13)];
@@ -82,8 +85,8 @@ liquidTop.rotation.x=-Math.PI/2; liquidTop.position.y=1.975; lab.add(liquidTop);
 
 // Flame
 const flameMat = new THREE.MeshBasicMaterial({color:'#ff9b42',transparent:true,opacity:.82,blending:THREE.AdditiveBlending,depthWrite:false});
-const flame = new THREE.Mesh(new THREE.ConeGeometry(.22,.62,32,1,true), flameMat); flame.position.y=1.48; lab.add(flame);
-const flameCore = new THREE.Mesh(new THREE.ConeGeometry(.105,.4,24,1,true), new THREE.MeshBasicMaterial({color:'#fff1bd',transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false})); flameCore.position.y=1.48; lab.add(flameCore);
+const flame = new THREE.Mesh(new THREE.ConeGeometry(.22,.62,32,1,true), flameMat); flame.position.y=1.48; burnerGroup.add(flame);
+const flameCore = new THREE.Mesh(new THREE.ConeGeometry(.105,.4,24,1,true), new THREE.MeshBasicMaterial({color:'#fff1bd',transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false})); flameCore.position.y=1.48; burnerGroup.add(flameCore);
 
 // Electric leads and electrodes (hidden until enabled)
 const electricGroup = new THREE.Group(); lab.add(electricGroup);
@@ -118,10 +121,25 @@ function updateTemperature(){
   const heat=clamp((temperature+100)/1300,0,1);
   flame.scale.setScalar(.45+heat*1.35); flame.material.opacity=.18+heat*.78; flameCore.material.opacity=.12+heat*.82;
   warmLight.intensity=2+heat*55;
-  const hue=temperature<20? .53:temperature<100?.52-(temperature-20)/80*.15:.37-(temperature-100)/1100*.37;
-  liquidMat.color.setHSL(clamp(hue,.02,.56),.55,.42+heat*.12);
-  liquidMat.emissive=new THREE.Color().setHSL(clamp(hue,.02,.56),.5,.02+heat*.13);
-  liquidMat.emissiveIntensity=.3+heat*1.2;
+  // Continuous visual heat tint: cool water -> pale -> warm yellow -> amber.
+  const stops=[
+    [-100, new THREE.Color('#83cbed')],
+    [20,   new THREE.Color('#48a9c8')],
+    [100,  new THREE.Color('#83c2c9')],
+    [250,  new THREE.Color('#c9c98f')],
+    [500,  new THREE.Color('#e6c45b')],
+    [850,  new THREE.Color('#e99a4d')],
+    [1200, new THREE.Color('#fff0c2')]
+  ];
+  let lower=stops[0], upper=stops[stops.length-1];
+  for(let i=0;i<stops.length-1;i++){if(temperature>=stops[i][0] && temperature<=stops[i+1][0]){lower=stops[i];upper=stops[i+1];break;}}
+  const raw=clamp((temperature-lower[0])/(upper[0]-lower[0]),0,1);
+  const blend=raw*raw*(3-2*raw);
+  const tint=lower[1].clone().lerp(upper[1],blend);
+  liquidMat.color.copy(tint);
+  liquidTop.material.color.copy(tint.clone().lerp(new THREE.Color('#ffffff'),.22));
+  liquidMat.emissive.copy(tint.clone().lerp(new THREE.Color('#ff9d38'),clamp((temperature-180)/900,0,.24)));
+  liquidMat.emissiveIntensity=.025+Math.pow(heat,1.7)*.34;
 }
 function updateVoltage(){
   voltage=Number(voltageInput.value);
@@ -135,6 +153,7 @@ const toggle=document.querySelector('#toggleElectricity');
 toggle.addEventListener('click',()=>{
   electricity=!electricity;
   electricGroup.visible=electricity;
+  document.querySelector('.controls').classList.toggle('electricity-on',electricity);
   toggle.classList.toggle('enabled',electricity);
   toggle.title=electricity?'Отключить электричество':'Добавить электричество';
   toggle.setAttribute('aria-label',toggle.title);
