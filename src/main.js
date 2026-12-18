@@ -190,6 +190,17 @@ function animate(){
   flameCore.scale.y=.9+Math.sin(t*13)*.12;
   liquidTop.position.y=1.975+Math.sin(t*1.8)*.008;
   liquid.rotation.y=Math.sin(t*.5)*.018;
+  const boiling = clamp((temperature - 96) / 8, 0, 1);
+  bubbles.forEach((bubble) => {
+    if (!bubble.visible) return;
+    const data = bubble.userData;
+    const travel = (t * data.speed + data.phase) % 1;
+    bubble.position.set(
+      data.x * (1 - travel * .25),
+      1.43 + travel * .5,
+      data.z * (1 - travel * .25)
+    );
+  });
   dust.rotation.y=t*.012;
   if(electricity && voltage>0){arc.rotation.z=t*2.5;arc.scale.y=.8+Math.sin(t*18)*.12;}
   renderer.render(scene,camera);
