@@ -112,11 +112,9 @@ const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0x7ca9c8,siz
 let temperature=20, voltage=0, electricity=false;
 const tempInput=document.querySelector('#temperature');
 const voltageInput=document.querySelector('#voltage');
-const tempValue=document.querySelector('#tempValue');
-const voltageValue=document.querySelector('#voltageValue');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 functionfunction updateTemperature(){
-  temperature=Number(tempInput.value); tempValue.textContent=Math.round(temperature).toLocaleString('ru-RU');
+  temperature=Number(tempInput.value);
   const heat=clamp((temperature+100)/1300,0,1);
   flame.scale.setScalar(.45+heat*1.35); flame.material.opacity=.18+heat*.78; flameCore.material.opacity=.12+heat*.82;
   warmLight.intensity=2+heat*55;
@@ -126,7 +124,7 @@ functionfunction updateTemperature(){
   liquidMat.emissiveIntensity=.3+heat*1.2;
 }
 function updateVoltage(){
-  voltage=Number(voltageInput.value); voltageValue.textContent=voltage;
+  voltage=Number(voltageInput.value);
   arc.material.opacity=electricity?clamp(voltage/240,0,1)*.92:0;
   arc.scale.setScalar(.5+voltage/240*1.8);
   rimLight.intensity= voltage>0? 26+voltage*.12:26;
