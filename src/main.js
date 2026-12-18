@@ -113,7 +113,7 @@ let temperature=20, voltage=0, electricity=false;
 const tempInput=document.querySelector('#temperature');
 const voltageInput=document.querySelector('#voltage');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-functionfunction updateTemperature(){
+function updateTemperature(){
   temperature=Number(tempInput.value);
   const heat=clamp((temperature+100)/1300,0,1);
   flame.scale.setScalar(.45+heat*1.35); flame.material.opacity=.18+heat*.78; flameCore.material.opacity=.12+heat*.82;
