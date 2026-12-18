@@ -4,8 +4,8 @@ import './style.css';
 
 const mount = document.querySelector('#scene');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#090e15');
-scene.fog = new THREE.Fog('#090e15', 8, 22);
+scene.background = new THREE.Color('#ffffff');
+scene.fog = new THREE.Fog('#ffffff', 11, 24);
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
 camera.position.set(5.2, 4.0, 7.6);
@@ -25,10 +25,10 @@ controls.maxDistance = 12;
 controls.maxPolarAngle = Math.PI * 0.48;
 controls.minPolarAngle = Math.PI * 0.18;
 
-scene.add(new THREE.HemisphereLight(0xb9d8f3, 0x18202b, 1.7));
-const key = new THREE.DirectionalLight(0xe4f2ff, 2.4); key.position.set(4, 7, 5); scene.add(key);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xdce3e7, 2.0));
+const key = new THREE.DirectionalLight(0xffffff, 3.0); key.position.set(4, 7, 5); scene.add(key);
 const rimLight = new THREE.PointLight(0x54bfff, 26, 10); rimLight.position.set(-3, 3.2, -2); scene.add(rimLight);
-const warmLight = new THREE.PointLight(0xff8a35, 18, 5); warmLight.position.set(0, 1.05, 0); scene.add(warmLight);
+const warmLight = new THREE.PointLight(0xffa45f, 10, 5); warmLight.position.set(0, 1.05, 0); scene.add(warmLight);
 
 const mat = (color, metalness=0, roughness=.5, extra={}) => new THREE.MeshStandardMaterial({color, metalness, roughness, ...extra});
 const glass = new THREE.MeshPhysicalMaterial({color:0xc9e7f7, metalness:0, roughness:.08, transmission:.94, thickness:.16, ior:1.47, transparent:true, opacity:.28, side:THREE.DoubleSide});
@@ -36,17 +36,17 @@ const glassEdge = new THREE.MeshStandardMaterial({color:0xb8e6ff, metalness:.18,
 const metal = mat('#596775', .82, .28);
 const darkMetal = mat('#17232d', .78, .34);
 const ceramic = mat('#202c37', .42, .3);
-const groundMat = mat('#101923', .32, .7);
+const groundMat = mat('#ffffff', .08, .86);
 
 const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 80), groundMat);
 floor.rotation.x = -Math.PI/2; floor.position.y = -.045; scene.add(floor);
-const grid = new THREE.GridHelper(18, 36, 0x263746, 0x1b2935); grid.position.y = -.035; scene.add(grid);
+const grid = new THREE.GridHelper(18, 36, 0xe7ecef, 0xf2f4f5); grid.position.y = -.035; scene.add(grid);
 
 const lab = new THREE.Group(); scene.add(lab);
 // Work surface
-const table = new THREE.Mesh(new THREE.CylinderGeometry(3.35,3.35,.18,96), mat('#111b25',.55,.38));
+const table = new THREE.Mesh(new THREE.CylinderGeometry(3.35,3.35,.18,96), mat('#f4f6f7',.18,.48));
 table.position.y=.12; lab.add(table);
-const tableEdge = new THREE.Mesh(new THREE.TorusGeometry(3.31,.035,10,96), mat('#405464',.8,.22));
+const tableEdge = new THREE.Mesh(new THREE.TorusGeometry(3.31,.035,10,96), mat('#cbd4d9',.72,.24));
 tableEdge.rotation.x=Math.PI/2; tableEdge.position.y=.22; lab.add(tableEdge);
 
 // Burner foot and stem
