@@ -116,30 +116,46 @@ let temperature=20, voltage=0, electricity=false;
 const tempInput=document.querySelector('#temperature');
 const voltageInput=document.querySelector('#voltage');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// Water stays visually clear: temperature changes its physical state, not its colour.
+const bubbleMaterial = new THREE.MeshPhysicalMaterial({
+  color: '#eafaff',
+  roughness: .08,
+  metalness: 0,
+  transmission: .72,
+  transparent: true,
+  opacity: .72
+});
+const bubbles = [];
+for (let i = 0; i < 28; i++) {
+  const radius = .018 + Math.random() * .025;
+  const bubble = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 10), bubbleMaterial);
+  bubble.userData = {
+    radius,
+    phase: Math.random(),
+    speed: .35 + Math.random() * .8,
+    x: (Math.random() - .5) * .9,
+    z: (Math.random() - .5) * .9
+  };
+  bubble.visible = false;
+  lab.add(bubble);
+  bubbles.push(bubble);
+}
 function updateTemperature(){
   temperature=Number(tempInput.value);
   const heat=clamp((temperature+100)/1300,0,1);
-  flame.scale.setScalar(.45+heat*1.35); flame.material.opacity=.18+heat*.78; flameCore.material.opacity=.12+heat*.82;
-  warmLight.intensity=2+heat*55;
-  // Continuous visual heat tint: cool water -> pale -> warm yellow -> amber.
-  const stops=[
-    [-100, new THREE.Color('#83cbed')],
-    [20,   new THREE.Color('#48a9c8')],
-    [100,  new THREE.Color('#83c2c9')],
-    [250,  new THREE.Color('#c9c98f')],
-    [500,  new THREE.Color('#e6c45b')],
-    [850,  new THREE.Color('#e99a4d')],
-    [1200, new THREE.Color('#fff0c2')]
-  ];
-  let lower=stops[0], upper=stops[stops.length-1];
-  for(let i=0;i<stops.length-1;i++){if(temperature>=stops[i][0] && temperature<=stops[i+1][0]){lower=stops[i];upper=stops[i+1];break;}}
-  const raw=clamp((temperature-lower[0])/(upper[0]-lower[0]),0,1);
-  const blend=raw*raw*(3-2*raw);
-  const tint=lower[1].clone().lerp(upper[1],blend);
-  liquidMat.color.copy(tint);
-  liquidTop.material.color.copy(tint.clone().lerp(new THREE.Color('#ffffff'),.22));
-  liquidMat.emissive.copy(tint.clone().lerp(new THREE.Color('#ff9d38'),clamp((temperature-180)/900,0,.24)));
-  liquidMat.emissiveIntensity=.025+Math.pow(heat,1.7)*.34;
+  flame.scale.setScalar(.45+heat*1.35);
+  flame.material.opacity=.18+heat*.78;
+  flameCore.material.opacity=.12+heat*.82;
+  // Heating changes the flame and boiling activity, never the colour of pure water.
+  warmLight.intensity=2+heat*10;
+  const boiling = clamp((temperature - 96) / 8, 0, 1);
+  bubbles.forEach((bubble, i) => {
+    bubble.visible = boiling > 0 && i < Math.round(boiling * bubbles.length);
+  });
+  liquidMat.color.set('#b9e5f1');
+  liquidMat.emissive.set('#000000');
+  liquidMat.emissiveIntensity = 0;
+  liquidTop.material.color.set('#d9f5fb');
 }
 function updateVoltage(){
   voltage=Number(voltageInput.value);
