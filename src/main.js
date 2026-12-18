@@ -51,7 +51,7 @@ tableEdge.rotation.x=Math.PI/2; tableEdge.position.y=.22; lab.add(tableEdge);
 
 // Burner foot and stem
 const burnerGroup = new THREE.Group();
-burnerGroup.add(burnerGroup);
+lab.add(burnerGroup);
 burnerGroup.scale.setScalar(.84);
 const foot = new THREE.Mesh(new THREE.CylinderGeometry(.72,.82,.22,48), darkMetal); foot.position.y=.34; burnerGroup.add(foot);
 const footRing = new THREE.Mesh(new THREE.TorusGeometry(.68,.025,10,48), mat('#718392',.8,.22)); footRing.rotation.x=Math.PI/2; footRing.position.y=.46; burnerGroup.add(footRing);
