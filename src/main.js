@@ -28,7 +28,7 @@ controls.minPolarAngle = Math.PI * 0.18;
 scene.add(new THREE.HemisphereLight(0xffffff, 0xdce3e7, 2.0));
 const key = new THREE.DirectionalLight(0xffffff, 3.0); key.position.set(4, 7, 5); scene.add(key);
 const rimLight = new THREE.PointLight(0x54bfff, 26, 10); rimLight.position.set(-3, 3.2, -2); scene.add(rimLight);
-const warmLight = new THREE.PointLight(0xffa45f, 10, 5); warmLight.position.set(0, 1.05, 0); scene.add(warmLight);
+const warmLight = new THREE.PointLight(0xffffff, 3, 5); warmLight.position.set(0, 1.05, 0); scene.add(warmLight);
 
 const mat = (color, metalness=0, roughness=.5, extra={}) => new THREE.MeshStandardMaterial({color, metalness, roughness, ...extra});
 const glass = new THREE.MeshPhysicalMaterial({color:0xc9e7f7, metalness:0, roughness:.08, transmission:.94, thickness:.16, ior:1.47, transparent:true, opacity:.28, side:THREE.DoubleSide});
@@ -147,7 +147,7 @@ function updateTemperature(){
   flame.material.opacity=.18+heat*.78;
   flameCore.material.opacity=.12+heat*.82;
   // Heating changes the flame and boiling activity, never the colour of pure water.
-  warmLight.intensity=2+heat*10;
+  warmLight.intensity=2+heat*2;
   const boiling = clamp((temperature - 96) / 8, 0, 1);
   bubbles.forEach((bubble, i) => {
     bubble.visible = boiling > 0 && i < Math.round(boiling * bubbles.length);
