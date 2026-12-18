@@ -103,7 +103,7 @@ for(let i=1;i<=5;i++){
 }
 
 // Liquid volume
-const liquidMat = new THREE.MeshPhysicalMaterial({color:'#3c9cba',roughness:.13,metalness:.02,transmission:.22,transparent:true,opacity:.78,clearcoat:.8});
+const liquidMat = new THREE.MeshPhysicalMaterial({color:'#3c9cba',roughness:.13,metalness:.02,transmission:.22,transparent:true,opacity:.48,depthWrite:false,clearcoat:.8});
 const liquid = new THREE.Mesh(new THREE.CylinderGeometry(.665,.665,.56,64,1,false), liquidMat);
 liquid.position.set(0,1.14,0); lab.add(liquid);
 const liquidTop = new THREE.Mesh(new THREE.CircleGeometry(.663,64), new THREE.MeshPhysicalMaterial({color:'#6bc5d9',transparent:true,opacity:.56,roughness:.12}));
@@ -138,27 +138,29 @@ let temperature=20, voltage=0, electricity=false;
 const tempInput=document.querySelector('#temperature');
 const voltageInput=document.querySelector('#voltage');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-// Water stays visually clear: temperature changes its physical state, not its colour.
-const bubbleMaterial = new THREE.MeshPhysicalMaterial({
-  color: '#eafaff',
-  roughness: .08,
+// Visible boiling bubbles inside the clear water.
+const bubbleMaterial = new THREE.MeshStandardMaterial({
+  color: '#e8fbff',
+  emissive: '#a8eaff',
+  emissiveIntensity: .42,
+  roughness: .12,
   metalness: 0,
-  transmission: .72,
   transparent: true,
-  opacity: .72
+  opacity: .92,
+  depthWrite: false
 });
 const bubbles = [];
-for (let i = 0; i < 28; i++) {
-  const radius = .018 + Math.random() * .025;
-  const bubble = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 10), bubbleMaterial);
+for (let i = 0; i < 54; i++) {
+  const radius = .022 + Math.random() * .025;
+  const bubble = new THREE.Mesh(new THREE.SphereGeometry(radius, 14, 12), bubbleMaterial);
   bubble.userData = {
-    radius,
     phase: Math.random(),
-    speed: .35 + Math.random() * .8,
-    x: (Math.random() - .5) * .9,
-    z: (Math.random() - .5) * .9
+    speed: .65 + Math.random() * .9,
+    x: (Math.random() - .5) * .82,
+    z: (Math.random() - .5) * .82
   };
   bubble.visible = false;
+  bubble.renderOrder = 4;
   lab.add(bubble);
   bubbles.push(bubble);
 }
@@ -169,7 +171,7 @@ function updateTemperature(){
   heatingRingMat.emissiveIntensity=.015+heat*.42;
   hotplateStatus.material.color.set(temperature>40?'#ff9b48':'#aab5bc');
   warmLight.intensity=2+heat*2;
-  const boiling = clamp((temperature - 96) / 8, 0, 1);
+  const boiling = clamp((temperature - 84) / 16, 0, 1);
   bubbles.forEach((bubble, i) => {
     bubble.visible = boiling > 0 && i < Math.round(boiling * bubbles.length);
   });
@@ -208,17 +210,21 @@ function animate(){
   requestAnimationFrame(animate);const t=clock.getElapsedTime();
   controls.update();
   liquidTop.position.y=1.425+Math.sin(t*1.8)*.004;
+  const boilIntensity = clamp((temperature - 84) / 16, 0, 1);
+  liquidTop.scale.set(1 + boilIntensity * (.012 + Math.sin(t * 8) * .006), 1, 1 + boilIntensity * (.012 + Math.cos(t * 7) * .006));
   liquid.rotation.y=Math.sin(t*.5)*.018;
-  const boiling = clamp((temperature - 96) / 8, 0, 1);
+  const boiling = clamp((temperature - 84) / 16, 0, 1);
   bubbles.forEach((bubble) => {
     if (!bubble.visible) return;
     const data = bubble.userData;
     const travel = (t * data.speed + data.phase) % 1;
     bubble.position.set(
-      data.x * (1 - travel * .25),
+      data.x * (1 - travel * .22) + Math.sin(t * 3 + data.phase * 9) * .025,
       .88 + travel * .5,
-      data.z * (1 - travel * .25)
+      data.z * (1 - travel * .22) + Math.cos(t * 2.7 + data.phase * 8) * .025
     );
+    const pulse = .82 + Math.sin(t * 5 + data.phase * 12) * .18;
+    bubble.scale.setScalar(pulse);
   });
   dust.rotation.y=t*.012;
   if(electricity && voltage>0){arc.rotation.z=t*2.5;arc.scale.y=.8+Math.sin(t*18)*.12;}
