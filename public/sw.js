@@ -1,19 +1,51 @@
-const CACHE_PREFIX='chemistry-shell-';
-const VERSION_URL='./version.json';
-let currentVersion='1';
-self.addEventListener('install',event=>{event.waitUntil((async()=>{try{const r=await fetch(VERSION_URL,{cache:'no-store'});if(r.ok){const v=await r.json();currentVersion=String(v.version||1);}}catch{}const cache=await caches.open(CACHE_PREFIX+currentVersion);await cache.addAll(['./','./index.html','./manifest.json','./icon.svg','./version.json']);})());});
-self.addEventListener('activate',event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith(CACHE_PREFIX)&&k!==CACHE_PREFIX+currentVersion).map(k=>caches.delete(k)));await self.clients.claim();})());});
-self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting();});
-self.addEventListener('fetch',event=>{
-  const request=event.request,url=new URL(request.url);
-  if(request.method!=='GET'||url.origin!==location.origin||url.pathname.includes('/version.json'))return;
-  event.respondWith((async()=>{
-    const cache=await caches.open(CACHE_PREFIX+currentVersion);
-    const cached=await cache.match(request);
-    if(request.mode==='navigate'){
-      try{const fresh=await fetch(request);if(fresh.ok)cache.put(request,fresh.clone());return fresh;}catch{return cached||Response.error();}
+const CACHE_PREFIX = 'chemistry-shell-';
+const VERSION_URL = './version.json';
+let currentVersion = '5';
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    try {
+      const response = await fetch(VERSION_URL, { cache: 'no-store' });
+      if (response.ok) {
+        const data = await response.json();
+        currentVersion = String(data.version || 5);
+      }
+    } catch {}
+    await caches.open(CACHE_PREFIX + currentVersion);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX)).map(key => caches.delete(key)));
+    await caches.open(CACHE_PREFIX + currentVersion);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (!url.href.startsWith(self.registration.scope) || url.pathname.endsWith('/version.json')) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_PREFIX + currentVersion);
+    try {
+      const response = await fetch(request, { cache: 'no-store' });
+      if (response.ok && response.type !== 'opaque') {
+        await cache.put(request, response.clone());
+      }
+      return response;
+    } catch {
+      const cached = await cache.match(request);
+      return cached || Response.error();
     }
-    if(cached)return cached;
-    try{const response=await fetch(request);if(response.ok&&url.pathname.startsWith(new URL('./',self.registration.scope).pathname))cache.put(request,response.clone());return response;}catch{return Response.error();}
   })());
 });
