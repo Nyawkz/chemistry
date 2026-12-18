@@ -1,0 +1,19 @@
+{
+  "name": "Chemistry — 3D лаборатория",
+  "short_name": "Chemistry",
+  "description": "Интерактивная химическая песочница",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#090d13",
+  "theme_color": "#090d13",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
