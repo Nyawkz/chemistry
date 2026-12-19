@@ -163,21 +163,24 @@ function disposeMaterialObjects(){
  simParticles=[];
 }
 function particleMaterial(m){return new THREE.MeshStandardMaterial({color:m.color,roughness:m.id==='Hg'?.16:.38,metalness:m.id==='Hg'?.92:m.id==='Fe'?.82:.02});}
+function effectiveKind(m){if((m.id==='S'||m.id==='Fe')&&temperature>=m.melt)return 'liquid';return m.kind;}
+let lastPhase='';
 function rebuildParticles(){
  disposeMaterialObjects();
- if(!selectedMaterial||selectedMaterial.kind==='solid')return;
- const m=selectedMaterial;
+ if(!selectedMaterial)return;
+ const m=selectedMaterial,kind=effectiveKind(m);
  const max=Math.round(fillAmount*1.65);
- if(m.kind==='loose'){
+ if(kind==='solid')return;
+ if(kind==='loose'){
    const geo=new THREE.SphereGeometry(.052,10,8);
    granularMesh=new THREE.InstancedMesh(geo,particleMaterial(m),Math.max(1,max));
    granularMesh.count=max; granularMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);lab.add(granularMesh);
-   for(let i=0;i<max;i++){const x=(Math.random()-.5)*.95,z=(Math.random()-.5)*.95,y=.91+Math.random()*.55;simParticles.push({p:new THREE.Vector3(x,y,z),v:new THREE.Vector3((Math.random()-.5)*.1,0,(Math.random()-.5)*.1),r:.052});}
+   for(let i=0;i<max;i++){const x=(Math.random()-.5)*.95,z=(Math.random()-.5)*.95,y=.91+Math.random()*(.08+fillAmount/100*.65);simParticles.push({p:new THREE.Vector3(x,y,z),v:new THREE.Vector3((Math.random()-.5)*.1,0,(Math.random()-.5)*.1),r:.052});}
  }else{
    const radius=m.id==='Hg'?.088:.092;
    particleMesh=new THREE.InstancedMesh(particleGeometry,particleMaterial(m),Math.max(1,max));
    particleMesh.count=max;particleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);lab.add(particleMesh);
-   for(let i=0;i<max;i++){const x=(Math.random()-.5)*.9,z=(Math.random()-.5)*.9,y=.94+Math.random()*.5;simParticles.push({p:new THREE.Vector3(x,y,z),v:new THREE.Vector3((Math.random()-.5)*.08,0,(Math.random()-.5)*.08),r:radius});}
+   for(let i=0;i<max;i++){const x=(Math.random()-.5)*.9,z=(Math.random()-.5)*.9,y=.94+Math.random()*(.1+fillAmount/100*1.1);simParticles.push({p:new THREE.Vector3(x,y,z),v:new THREE.Vector3((Math.random()-.5)*.08,0,(Math.random()-.5)*.08),r:radius});}
  }
 }
 function selectMaterial(m){
@@ -188,7 +191,7 @@ function selectMaterial(m){
  if(m.kind!=='solid'){
   pitcherContent=new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,.28,32),particleMaterial(m));pitcherContent.position.y=.32;pitcher.add(pitcherContent);
  }
- rebuildParticles();updateTemperature();
+ rebuildParticles();lastPhase=effectiveKind(m)+':normal';if(m.kind==='solid')createRock();updateTemperature();
 }
 function renderMaterialList(){
  const q=searchInput.value.trim().toLowerCase();
@@ -205,15 +208,18 @@ fillInput.addEventListener('input',()=>{fillAmount=Number(fillInput.value);rebui
 resetButton.addEventListener('click',()=>{selectedMaterial=null;fillAmount=0;fillInput.value='0';fillControl.classList.remove('visible');pitcher.visible=false;disposeMaterialObjects();liquid.scale.y=.001;liquidTop.scale.setScalar(.001);liquid.position.y=.92;});
 renderMaterialList();
 function updateParticleInstances(){
- if(!selectedMaterial||!simParticles.length)return;
- const m=selectedMaterial,boil=m.kind==='liquid'?clamp((temperature-m.boil+18)/18,0,1):0;
+ if(!selectedMaterial)return;
+ const m=selectedMaterial,kind=effectiveKind(m),phase=kind+':'+(m.id==='Hg'&&temperature<=m.freeze?'frozen':'normal');
+ if(phase!==lastPhase){lastPhase=phase;rebuildParticles();if(kind==='solid'){createRock();return;}}
+ if(kind==='solid'||!simParticles.length)return;
+ const boil=kind==='liquid'&&m.boil?clamp((temperature-m.boil+18)/18,0,1):0;
  const cold=m.id==='Hg'&&temperature<=m.freeze;
  const dummy=new THREE.Object3D();
  const dt=Math.min(clock.getDelta?0.016:0.016,.025);
  // Pairwise pressure/viscosity solve. Short-range repulsion approximates incompressibility.
  for(let i=0;i<simParticles.length;i++){
   const a=simParticles[i],p=a.p,v=a.v;
-  if(m.kind==='liquid'&&!cold){
+  if(kind==='liquid'&&!cold){
    v.y+=(-2.2+boil*5.8)*dt;
    if(boil>0){v.x+=(Math.sin(p.y*8+performance.now()*.004)*boil)*dt*1.8;v.z+=(Math.cos(p.x*7+performance.now()*.003)*boil)*dt*1.8;}
    for(let j=i+1;j<simParticles.length;j++){
@@ -228,20 +234,21 @@ function updateParticleInstances(){
   if(radial>wall){const k=wall/radial;p.x*=k;p.z*=k;v.x*=-.28;v.z*=-.28;}
   if(p.y<.92+a.r){p.y=.92+a.r;v.y=Math.max(0,v.y)*.1;v.x*=.97;v.z*=.97;}
   if(p.y>2.31-a.r){p.y=2.31-a.r;v.y=Math.min(0,v.y)*.25;}
-  if(m.kind==='loose'){v.x*=.985;v.z*=.985;}else{v.x*=.994;v.y*=.994;v.z*=.994;}
+  if(kind==='loose'){v.x*=.985;v.z*=.985;}else{v.x*=.994;v.y*=.994;v.z*=.994;}
   dummy.position.copy(p);dummy.scale.setScalar(1);dummy.updateMatrix();
-  (m.kind==='loose'?granularMesh:particleMesh).setMatrixAt(i,dummy.matrix);
+  (kind==='loose'?granularMesh:particleMesh).setMatrixAt(i,dummy.matrix);
  }
  if(particleMesh)particleMesh.instanceMatrix.needsUpdate=true;
  if(granularMesh)granularMesh.instanceMatrix.needsUpdate=true;
  const fillHeight=.94+Math.min(1.25,fillAmount/100*1.25);
- liquid.visible=m.kind==='liquid';liquidTop.visible=m.kind==='liquid';
- if(m.kind==='liquid'){liquid.scale.y=Math.max(.001,fillAmount/100*2.15);liquid.position.y=.92+liquid.scale.y*.28;liquidTop.scale.set(.001+fillAmount/100,.001,.001+fillAmount/100);liquidTop.position.y=fillHeight;}
+ liquid.visible=kind==='liquid';liquidTop.visible=kind==='liquid';
+ if(kind==='liquid'){liquid.scale.y=Math.max(.001,fillAmount/100*2.15);liquid.position.y=.92+liquid.scale.y*.28;liquidTop.scale.set(.001+fillAmount/100,.001,.001+fillAmount/100);liquidTop.position.y=fillHeight;}
  else{liquid.scale.y=.001;liquidTop.scale.setScalar(.001);}
 }
 function createRock(){
- if(rock){lab.remove(rock);rock.geometry.dispose();rock.material.dispose();}
- const m=selectedMaterial;rock=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshPhysicalMaterial({color:m.color,metalness:.82,roughness:.28,clearcoat:.55,reflectivity:.85}));
+ if(!selectedMaterial)return;
+ if(rock){lab.remove(rock);rock.geometry.dispose();rock.material.dispose();rock=null;}
+ const m=selectedMaterial;if(effectiveKind(m)!=='solid')return;rock=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshPhysicalMaterial({color:m.color,metalness:.82,roughness:.28,clearcoat:.55,reflectivity:.85}));
  rock.position.set(0,2.7,0);rock.scale.setScalar(.12+fillAmount/100*.42);lab.add(rock);
 }
 fillInput.addEventListener('input',()=>{if(selectedMaterial?.kind==='solid')createRock();});
@@ -287,9 +294,9 @@ const clock=new THREE.Clock();
 function animate(){
   requestAnimationFrame(animate);const t=clock.getElapsedTime();
   liquidTop.position.y=1.425+Math.sin(t*1.8)*.004;
-  if(selectedMaterial?.kind==='solid'&&rock){rock.rotation.set(.3+t*.12,.2+t*.18,.1);}
+  if(selectedMaterial&&effectiveKind(selectedMaterial)==='solid'&&rock){rock.rotation.set(.3+t*.12,.2+t*.18,.1);}
   if(selectedMaterial)updateParticleInstances();
-  if(selectedMaterial?.kind!=='solid'&&selectedMaterial){const tilt=Number(fillInput.value)/100;pitcher.rotation.z=-tilt*.85;}
+  if(selectedMaterial&&effectiveKind(selectedMaterial)!=='solid'){const tilt=Number(fillInput.value)/100;pitcher.rotation.z=-tilt*.85;}
   dust.rotation.y=t*.012;
   if(electricity && voltage>0){arc.rotation.z=t*2.5;arc.scale.y=.8+Math.sin(t*18)*.12;}
   renderer.render(scene,camera);
