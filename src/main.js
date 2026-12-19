@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import './style.css';
 
 const mount = document.querySelector('#scene');
@@ -16,14 +15,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 mount.appendChild(renderer.domElement);
 
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.055;
-controls.target.set(0, 1.25, 0);
-controls.minDistance = 5;
-controls.maxDistance = 12;
-controls.maxPolarAngle = Math.PI * 0.48;
-controls.minPolarAngle = Math.PI * 0.18;
+camera.lookAt(0,1.25,0);
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0xdce3e7, 2.0));
 const key = new THREE.DirectionalLight(0xffffff, 3.0); key.position.set(4, 7, 5); scene.add(key);
@@ -103,11 +95,11 @@ for(let i=1;i<=5;i++){
 }
 
 // Liquid volume
-const liquidMat = new THREE.MeshPhysicalMaterial({color:'#3c9cba',roughness:.13,metalness:.02,transmission:.22,transparent:true,opacity:.48,depthWrite:false,clearcoat:.8});
+const liquidMat = new THREE.MeshPhysicalMaterial({color:'#b9e5f1',roughness:.1,metalness:.02,transmission:.35,transparent:true,opacity:.18,depthWrite:false,clearcoat:.8});
 const liquid = new THREE.Mesh(new THREE.CylinderGeometry(.665,.665,.56,64,1,false), liquidMat);
-liquid.position.set(0,1.14,0); lab.add(liquid);
+liquid.position.set(0,.92,0); liquid.scale.y=.001; lab.add(liquid);
 const liquidTop = new THREE.Mesh(new THREE.CircleGeometry(.663,64), new THREE.MeshPhysicalMaterial({color:'#6bc5d9',transparent:true,opacity:.56,roughness:.12}));
-liquidTop.rotation.x=-Math.PI/2; liquidTop.position.y=1.425; lab.add(liquidTop);
+liquidTop.rotation.x=-Math.PI/2; liquidTop.position.y=.94; liquidTop.scale.setScalar(.001); lab.add(liquidTop);
 
 
 // Electric leads and electrodes (hidden until enabled)
@@ -138,44 +130,130 @@ let temperature=20, voltage=0, electricity=false;
 const tempInput=document.querySelector('#temperature');
 const voltageInput=document.querySelector('#voltage');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-// Visible boiling bubbles inside the clear water.
-const bubbleMaterial = new THREE.MeshStandardMaterial({
-  color: '#e8fbff',
-  emissive: '#a8eaff',
-  emissiveIntensity: .42,
-  roughness: .12,
-  metalness: 0,
-  transparent: true,
-  opacity: .92,
-  depthWrite: false
-});
-const bubbles = [];
-for (let i = 0; i < 54; i++) {
-  const radius = .022 + Math.random() * .025;
-  const bubble = new THREE.Mesh(new THREE.SphereGeometry(radius, 14, 12), bubbleMaterial);
-  bubble.userData = {
-    phase: Math.random(),
-    speed: .65 + Math.random() * .9,
-    x: (Math.random() - .5) * .82,
-    z: (Math.random() - .5) * .82
-  };
-  bubble.visible = false;
-  bubble.renderOrder = 4;
-  lab.add(bubble);
-  bubbles.push(bubble);
+// Particle-based material layer: fluid particles use pressure, viscosity, gravity and thermal buoyancy.
+const materialCatalog = [
+ {id:'H2O',number:1,name:'Вода',kind:'liquid',color:'#9bdcf0',density:1,boil:100,freeze:0},
+ {id:'Hg',number:80,name:'Ртуть',kind:'liquid',color:'#aab5bf',density:13.5,boil:357,freeze:-39},
+ {id:'S',number:16,name:'Сера',kind:'loose',color:'#e6c52d',density:2.07,melt:115},
+ {id:'Fe',number:26,name:'Железо',kind:'solid',color:'#687681',density:7.87,melt:1538}
+];
+let selectedMaterial=null, fillAmount=0, simParticles=[], particleMesh=null, rock=null, granularMesh=null, pourClock=0;
+const particleGeometry=new THREE.SphereGeometry(1,12,10);
+const fillInput=document.querySelector('#fillAmount');
+const materialDrawer=document.querySelector('#materialDrawer');
+const materialGrid=document.querySelector('#materialGrid');
+const searchInput=document.querySelector('#materialSearch');
+const kindFilter=document.querySelector('#kindFilter');
+const orderFilter=document.querySelector('#orderFilter');
+const fillControl=document.querySelector('#fillControl');
+const materialName=document.querySelector('#materialName');
+const resetButton=document.querySelector('#clearVessel');
+const chooseButton=document.querySelector('#openMaterials');
+const pitcher=new THREE.Group(); lab.add(pitcher); pitcher.position.set(1.48,.78,.05); pitcher.visible=false;
+const pitcherBody=new THREE.Mesh(new THREE.CylinderGeometry(.25,.29,.72,40,1,true),new THREE.MeshPhysicalMaterial({color:0xb8dce8,transparent:true,opacity:.36,roughness:.12,transmission:.65,side:THREE.DoubleSide}));
+pitcherBody.position.y=.43; pitcher.add(pitcherBody);
+const pitcherBottom=new THREE.Mesh(new THREE.CircleGeometry(.27,40),mat('#a9c8d3',.15,.22,{transparent:true,opacity:.65}));pitcherBottom.rotation.x=-Math.PI/2;pitcherBottom.position.y=.08;pitcher.add(pitcherBottom);
+const spout=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,.34,24),new THREE.MeshPhysicalMaterial({color:0xb8dce8,transparent:true,opacity:.42,transmission:.5}));spout.rotation.z=-Math.PI/2;spout.position.set(-.27,.68,0);pitcher.add(spout);
+const pitcherHandle=new THREE.Mesh(new THREE.TorusGeometry(.24,.035,10,36,Math.PI*1.35),mat('#a9c8d3',.3,.25));pitcherHandle.position.set(.27,.46,0);pitcherHandle.rotation.z=Math.PI/2;pitcher.add(pitcherHandle);
+let pitcherContent=null;
+function disposeMaterialObjects(){
+ if(particleMesh){lab.remove(particleMesh);particleMesh=null;}
+ if(granularMesh){lab.remove(granularMesh);granularMesh=null;}
+ if(rock){lab.remove(rock);rock=null;}
+ simParticles=[];
 }
+function particleMaterial(m){return new THREE.MeshStandardMaterial({color:m.color,roughness:m.id==='Hg'?.16:.38,metalness:m.id==='Hg'?.92:m.id==='Fe'?.82:.02});}
+function rebuildParticles(){
+ disposeMaterialObjects();
+ if(!selectedMaterial||selectedMaterial.kind==='solid')return;
+ const m=selectedMaterial;
+ const max=Math.round(fillAmount*1.65);
+ if(m.kind==='loose'){
+   const geo=new THREE.SphereGeometry(.052,10,8);
+   granularMesh=new THREE.InstancedMesh(geo,particleMaterial(m),Math.max(1,max));
+   granularMesh.count=max; granularMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);lab.add(granularMesh);
+   for(let i=0;i<max;i++){const x=(Math.random()-.5)*.95,z=(Math.random()-.5)*.95,y=.91+Math.random()*.55;simParticles.push({p:new THREE.Vector3(x,y,z),v:new THREE.Vector3((Math.random()-.5)*.1,0,(Math.random()-.5)*.1),r:.052});}
+ }else{
+   const radius=m.id==='Hg'?.088:.092;
+   particleMesh=new THREE.InstancedMesh(particleGeometry,particleMaterial(m),Math.max(1,max));
+   particleMesh.count=max;particleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);lab.add(particleMesh);
+   for(let i=0;i<max;i++){const x=(Math.random()-.5)*.9,z=(Math.random()-.5)*.9,y=.94+Math.random()*.5;simParticles.push({p:new THREE.Vector3(x,y,z),v:new THREE.Vector3((Math.random()-.5)*.08,0,(Math.random()-.5)*.08),r:radius});}
+ }
+}
+function selectMaterial(m){
+ selectedMaterial=m;fillAmount=0;fillInput.value='0';materialName.textContent=m.name+' · '+m.id;
+ materialDrawer.classList.remove('open');materialDrawer.setAttribute('aria-hidden','true');
+ fillControl.classList.add('visible');pitcher.visible=m.kind!=='solid';
+ if(pitcherContent){pitcher.remove(pitcherContent);pitcherContent=null;}
+ if(m.kind!=='solid'){
+  pitcherContent=new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,.28,32),particleMaterial(m));pitcherContent.position.y=.32;pitcher.add(pitcherContent);
+ }
+ rebuildParticles();updateTemperature();
+}
+function renderMaterialList(){
+ const q=searchInput.value.trim().toLowerCase();
+ let items=materialCatalog.filter(m=>(!q||(m.name+' '+m.id+' '+m.number).toLowerCase().includes(q))&&
+ (kindFilter.value==='all'||(kindFilter.value==='loose'&&m.kind==='loose')||(kindFilter.value==='liquid'&&m.kind==='liquid')||(kindFilter.value==='solid'&&m.kind==='solid')));
+ if(orderFilter.value==='za')items.sort((a,b)=>b.name.localeCompare(a.name,'ru'));else items.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+ materialGrid.innerHTML=items.map(m=>'<button class="element-card '+m.kind+'" data-id="'+m.id+'" type="button"><span class="element-number">'+m.number+'</span><strong>'+m.id+'</strong><span class="element-name">'+m.name+'</span></button>').join('');
+ materialGrid.querySelectorAll('.element-card').forEach(el=>el.addEventListener('click',()=>selectMaterial(materialCatalog.find(m=>m.id===el.dataset.id))));
+}
+chooseButton.addEventListener('click',()=>{materialDrawer.classList.add('open');materialDrawer.setAttribute('aria-hidden','false');searchInput.focus();});
+document.querySelector('#closeMaterials').addEventListener('click',()=>{materialDrawer.classList.remove('open');materialDrawer.setAttribute('aria-hidden','true');});
+searchInput.addEventListener('input',renderMaterialList);kindFilter.addEventListener('change',renderMaterialList);orderFilter.addEventListener('change',renderMaterialList);
+fillInput.addEventListener('input',()=>{fillAmount=Number(fillInput.value);rebuildParticles();});
+resetButton.addEventListener('click',()=>{selectedMaterial=null;fillAmount=0;fillInput.value='0';fillControl.classList.remove('visible');pitcher.visible=false;disposeMaterialObjects();liquid.scale.y=.001;liquidTop.scale.setScalar(.001);liquid.position.y=.92;});
+renderMaterialList();
+function updateParticleInstances(){
+ if(!selectedMaterial||!simParticles.length)return;
+ const m=selectedMaterial,boil=m.kind==='liquid'?clamp((temperature-m.boil+18)/18,0,1):0;
+ const cold=m.id==='Hg'&&temperature<=m.freeze;
+ const dummy=new THREE.Object3D();
+ const dt=Math.min(clock.getDelta?0.016:0.016,.025);
+ // Pairwise pressure/viscosity solve. Short-range repulsion approximates incompressibility.
+ for(let i=0;i<simParticles.length;i++){
+  const a=simParticles[i],p=a.p,v=a.v;
+  if(m.kind==='liquid'&&!cold){
+   v.y+=(-2.2+boil*5.8)*dt;
+   if(boil>0){v.x+=(Math.sin(p.y*8+performance.now()*.004)*boil)*dt*1.8;v.z+=(Math.cos(p.x*7+performance.now()*.003)*boil)*dt*1.8;}
+   for(let j=i+1;j<simParticles.length;j++){
+    const b=simParticles[j],dx=b.p.x-p.x,dy=b.p.y-p.y,dz=b.p.z-p.z,d2=dx*dx+dy*dy+dz*dz;
+    const min=a.r+b.r,limit=min*1.18;
+    if(d2>0.00001&&d2<limit*limit){const d=Math.sqrt(d2),force=(limit-d)*13*dt, nx=dx/d,ny=dy/d,nz=dz/d;v.x-=nx*force;v.y-=ny*force;v.z-=nz*force;b.v.x+=nx*force;b.v.y+=ny*force;b.v.z+=nz*force;const visc=.018*dt;v.x+=(b.v.x-v.x)*visc;v.y+=(b.v.y-v.y)*visc;v.z+=(b.v.z-v.z)*visc;}
+   }
+  }else if(m.kind==='loose'){v.y-=5.5*dt;}
+  else if(cold){v.y-=1.5*dt;v.x*=.88;v.z*=.88;}
+  p.addScaledVector(v,dt);
+  const radial=Math.hypot(p.x,p.z),wall=.61-a.r;
+  if(radial>wall){const k=wall/radial;p.x*=k;p.z*=k;v.x*=-.28;v.z*=-.28;}
+  if(p.y<.92+a.r){p.y=.92+a.r;v.y=Math.max(0,v.y)*.1;v.x*=.97;v.z*=.97;}
+  if(p.y>2.31-a.r){p.y=2.31-a.r;v.y=Math.min(0,v.y)*.25;}
+  if(m.kind==='loose'){v.x*=.985;v.z*=.985;}else{v.x*=.994;v.y*=.994;v.z*=.994;}
+  dummy.position.copy(p);dummy.scale.setScalar(1);dummy.updateMatrix();
+  (m.kind==='loose'?granularMesh:particleMesh).setMatrixAt(i,dummy.matrix);
+ }
+ if(particleMesh)particleMesh.instanceMatrix.needsUpdate=true;
+ if(granularMesh)granularMesh.instanceMatrix.needsUpdate=true;
+ const fillHeight=.94+Math.min(1.25,fillAmount/100*1.25);
+ liquid.visible=m.kind==='liquid';liquidTop.visible=m.kind==='liquid';
+ if(m.kind==='liquid'){liquid.scale.y=Math.max(.001,fillAmount/100*2.15);liquid.position.y=.92+liquid.scale.y*.28;liquidTop.scale.set(.001+fillAmount/100,.001,.001+fillAmount/100);liquidTop.position.y=fillHeight;}
+ else{liquid.scale.y=.001;liquidTop.scale.setScalar(.001);}
+}
+function createRock(){
+ if(rock){lab.remove(rock);rock.geometry.dispose();rock.material.dispose();}
+ const m=selectedMaterial;rock=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshPhysicalMaterial({color:m.color,metalness:.82,roughness:.28,clearcoat:.55,reflectivity:.85}));
+ rock.position.set(0,2.7,0);rock.scale.setScalar(.12+fillAmount/100*.42);lab.add(rock);
+}
+fillInput.addEventListener('input',()=>{if(selectedMaterial?.kind==='solid')createRock();});
 function updateTemperature(){
   temperature=Number(tempInput.value);
-  const heat=clamp((temperature+100)/1300,0,1);
+  const heat=clamp((temperature+100)/1800,0,1);
   // The hotplate ring warms up; the water itself remains clear.
   heatingRingMat.emissiveIntensity=.015+heat*.42;
   hotplateStatus.material.color.set(temperature>40?'#ff9b48':'#aab5bc');
   warmLight.intensity=2+heat*2;
-  const boiling = clamp((temperature - 84) / 16, 0, 1);
-  bubbles.forEach((bubble, i) => {
-    bubble.visible = boiling > 0 && i < Math.round(boiling * bubbles.length);
-  });
-  liquidMat.color.set('#b9e5f1');
+  if(selectedMaterial?.kind==='liquid'&&selectedMaterial.id==='H2O'&&temperature>=100){liquidMat.color.set('#b9e5f1');}
+  liquidMat.color.set(selectedMaterial?.color||'#b9e5f1');
   liquidMat.emissive.set('#000000');
   liquidMat.emissiveIntensity = 0;
   liquidTop.material.color.set('#d9f5fb');
@@ -208,24 +286,10 @@ new ResizeObserver(resize).observe(mount);resize();updateTemperature();
 const clock=new THREE.Clock();
 function animate(){
   requestAnimationFrame(animate);const t=clock.getElapsedTime();
-  controls.update();
   liquidTop.position.y=1.425+Math.sin(t*1.8)*.004;
-  const boilIntensity = clamp((temperature - 84) / 16, 0, 1);
-  liquidTop.scale.set(1 + boilIntensity * (.012 + Math.sin(t * 8) * .006), 1, 1 + boilIntensity * (.012 + Math.cos(t * 7) * .006));
-  liquid.rotation.y=Math.sin(t*.5)*.018;
-  const boiling = clamp((temperature - 84) / 16, 0, 1);
-  bubbles.forEach((bubble) => {
-    if (!bubble.visible) return;
-    const data = bubble.userData;
-    const travel = (t * data.speed + data.phase) % 1;
-    bubble.position.set(
-      data.x * (1 - travel * .22) + Math.sin(t * 3 + data.phase * 9) * .025,
-      .88 + travel * .5,
-      data.z * (1 - travel * .22) + Math.cos(t * 2.7 + data.phase * 8) * .025
-    );
-    const pulse = .82 + Math.sin(t * 5 + data.phase * 12) * .18;
-    bubble.scale.setScalar(pulse);
-  });
+  if(selectedMaterial?.kind==='solid'&&rock){rock.rotation.set(.3+t*.12,.2+t*.18,.1);}
+  if(selectedMaterial)updateParticleInstances();
+  if(selectedMaterial?.kind!=='solid'&&selectedMaterial){const tilt=Number(fillInput.value)/100;pitcher.rotation.z=-tilt*.85;}
   dust.rotation.y=t*.012;
   if(electricity && voltage>0){arc.rotation.z=t*2.5;arc.scale.y=.8+Math.sin(t*18)*.12;}
   renderer.render(scene,camera);
