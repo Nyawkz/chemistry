@@ -246,7 +246,7 @@ function updateParticleInstances(){
  if(kind==='liquid'){liquid.scale.y=Math.max(.001,fillAmount/100*1.05);liquid.position.y=.94+liquid.scale.y*.5;liquidTop.scale.setScalar(Math.max(.001,fillAmount/100));liquidTop.position.y=fillHeight;}
  else{liquid.scale.y=.001;liquidTop.scale.setScalar(.001);}
 }
-function createRock(){
+function createRock(drop=true){
  if(!selectedMaterial||effectiveKind(selectedMaterial)!=='solid')return;
  if(rock){lab.remove(rock);rock.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});rock=null;}
  rock=new THREE.Group();const m=selectedMaterial;
@@ -254,9 +254,10 @@ function createRock(){
  const size=.12+fillAmount/100*.34;
  const blocks=[[-.34,0,0,.72,.48,.62],[.25,.04,.03,.48,.58,.52],[0,.30,-.02,.52,.34,.55],[-.12,-.27,.04,.48,.34,.48],[.30,-.23,-.08,.32,.38,.42]];
  blocks.forEach(([x,y,z,w,h,d],i)=>{const g=new THREE.BoxGeometry(w*size*2.2,h*size*2.2,d*size*2.2,1,1,1);const mesh=new THREE.Mesh(g,stoneMat.clone());mesh.material.color.offsetHSL(0,0,(i-2)*.018);mesh.rotation.set(i*.19,i*.31,i*.13);mesh.position.set(x*size*2,y*size*2,z*size*2);rock.add(mesh);});
- rock.scale.setScalar(1);rock.position.set(0,2.72,0);rockVelocity=0;rockLanded=false;lab.add(rock);
+ rock.scale.setScalar(1);rock.position.set(0,drop?2.72:2.72,0);rockVelocity=0;rockLanded=!drop;lab.add(rock);
 }
-fillInput.addEventListener('input',()=>{if(selectedMaterial&&effectiveKind(selectedMaterial)==='solid')createRock();else if(selectedMaterial)rebuildParticles();});
+fillInput.addEventListener('input',()=>{if(selectedMaterial&&effectiveKind(selectedMaterial)==='solid')createRock(false);else if(selectedMaterial)rebuildParticles();});
+fillInput.addEventListener('change',()=>{if(selectedMaterial&&effectiveKind(selectedMaterial)==='solid')createRock(true);});
 function updateTemperature(){
   temperature=Number(tempInput.value);
   const heat=clamp((temperature+100)/1800,0,1);
