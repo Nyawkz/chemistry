@@ -175,12 +175,12 @@ function rebuildParticles(){
    const geo=new THREE.SphereGeometry(.052,10,8);
    granularMesh=new THREE.InstancedMesh(geo,particleMaterial(m),Math.max(1,max));
    granularMesh.count=max; granularMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);lab.add(granularMesh);
-   for(let i=0;i<max;i++){const x=(Math.random()-.5)*.95,z=(Math.random()-.5)*.95,y=.91+Math.random()*(.08+fillAmount/100*.65);simParticles.push({p:new THREE.Vector3(x,y,z),v:new THREE.Vector3((Math.random()-.5)*.1,0,(Math.random()-.5)*.1),r:.052});}
+   for(let i=0;i<max;i++){const x=.58+Math.random()*.08,z=(Math.random()-.5)*.28,y=1.55+Math.random()*.18;simParticles.push({p:new THREE.Vector3(x,y,z),v:new THREE.Vector3(-.38-Math.random()*.25,-.2-Math.random()*.25,(Math.random()-.5)*.08),r:.052});}
  }else{
    const radius=m.id==='Hg'?.088:.092;
    particleMesh=new THREE.InstancedMesh(particleGeometry,particleMaterial(m),Math.max(1,max));
    particleMesh.count=max;particleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);lab.add(particleMesh);
-   for(let i=0;i<max;i++){const x=(Math.random()-.5)*.9,z=(Math.random()-.5)*.9,y=.94+Math.random()*(.1+fillAmount/100*1.1);simParticles.push({p:new THREE.Vector3(x,y,z),v:new THREE.Vector3((Math.random()-.5)*.08,0,(Math.random()-.5)*.08),r:radius});}
+   for(let i=0;i<max;i++){const x=.57+Math.random()*.08,z=(Math.random()-.5)*.24,y=1.55+Math.random()*.18;simParticles.push({p:new THREE.Vector3(x,y,z),v:new THREE.Vector3(-.42-Math.random()*.24,-.25-Math.random()*.25,(Math.random()-.5)*.08),r:radius});}
  }
 }
 function selectMaterial(m){
@@ -213,7 +213,7 @@ function updateParticleInstances(){
  if(phase!==lastPhase){lastPhase=phase;rebuildParticles();if(kind==='solid'){createRock();return;}}
  if(kind==='solid'||!simParticles.length)return;
  const boil=kind==='liquid'&&m.boil?clamp((temperature-m.boil+18)/18,0,1):0;
- const cold=m.id==='Hg'&&temperature<=m.freeze;
+ const cold=(m.id==='Hg'&&temperature<=m.freeze)||(m.id==='H2O'&&temperature<=0);
  const dummy=new THREE.Object3D();
  const dt=Math.min(clock.getDelta?0.016:0.016,.025);
  // Pairwise pressure/viscosity solve. Short-range repulsion approximates incompressibility.
