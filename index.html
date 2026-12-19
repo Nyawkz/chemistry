@@ -1,23 +1,9 @@
 <!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
-  <meta name="theme-color" content="#ffffff" />
-  <meta name="description" content="Интерактивная 3D-химическая лаборатория." />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <title>Chemistry Lab</title>
-</head>
-<body>
-  <main id="app">
-    <div id="scene" aria-label="3D лабораторный сосуд"></div>
-    <div class="controls" aria-label="Управление">
-      <input id="temperature" class="vertical-slider temp-slider" type="range" min="-100" max="1200" value="20" step="1" aria-label="Температура" />
-      <input id="voltage" class="vertical-slider voltage-slider" type="range" min="0" max="240" value="0" step="1" aria-label="Напряжение" />
-      <button id="toggleElectricity" class="electricity-button" type="button" aria-label="Добавить электричество" title="Добавить электричество"><span aria-hidden="true">ϟ</span></button>
-    </div>
-  </main>
-  <script type="module" src="./src/main.js"></script>
-</body>
-</html>
+<html lang="ru"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"/><meta name="theme-color" content="#fff"/><meta name="description" content="Интерактивная 3D химическая лаборатория"/><link rel="manifest" href="./manifest.json"/><link rel="icon" href="./icon.svg" type="image/svg+xml"/><title>Chemistry Lab</title></head>
+<body><main id="app"><div id="scene" aria-label="3D лабораторный сосуд"></div>
+<div class="controls"><input id="temperature" class="vertical-slider temp-slider" type="range" min="-100" max="1800" value="20" step="1" aria-label="Температура"/><input id="voltage" class="vertical-slider voltage-slider" type="range" min="0" max="240" value="0" step="1" aria-label="Напряжение"/><button id="toggleElectricity" class="electricity-button" type="button" aria-label="Добавить электричество" title="Добавить электричество"><span aria-hidden="true">ϟ</span></button></div>
+<button id="openMaterials" class="side-action" aria-label="Выбрать материал" title="Материалы">＋</button>
+<button id="clearVessel" class="clear-action" aria-label="Очистить тару" title="Очистить тару"><span>×</span></button>
+<section id="fillControl" class="fill-control"><div class="fill-caption"><span id="materialName">Материал</span><span>Подача</span></div><input id="fillAmount" type="range" min="0" max="100" value="0" aria-label="Количество материала"/></section>
+<aside id="materialDrawer" class="material-drawer" aria-hidden="true"><header><div><span class="drawer-kicker">CHEMISTRY LAB</span><h2>Материалы</h2></div><button id="closeMaterials" aria-label="Закрыть">×</button></header><input id="materialSearch" class="search" type="search" placeholder="Поиск материала…" autocomplete="off"/><div class="filters"><select id="kindFilter" aria-label="Тип материала"><option value="all">Все</option><option value="loose">Loose</option><option value="liquid">Liquid</option><option value="solid">Solid</option></select><select id="orderFilter" aria-label="Сортировка"><option value="az">A–Z</option><option value="za">Z–A</option></select></div><div id="materialGrid" class="material-grid"></div></aside>
+</main><script type="module" src="./src/main.js"></script></body></html>
